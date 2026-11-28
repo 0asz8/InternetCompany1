@@ -1,310 +1,416 @@
 
---==================================================
---       INTERNET COMPANY TOOLS
---       Roblox Studio LocalScript
---       StarterPlayer > StarterPlayerScripts
---==================================================
+-- INTERNET COMPANY TOOLS - PRIVATE PVP SERVER
+-- Players must type !ict on to participate.
+-- Type !ict off to leave the test.
 
 local Players = game:GetService("Players")
-local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LocalPlayer = Players.LocalPlayer
-local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+local remote = Instance.new("RemoteEvent")
+remote.Name = "ICT_PvP"
+remote.Parent = ReplicatedStorage
 
-local AIM_ENABLED = false
-local MENU_OPEN = true
-local SKELETON_ESP = false
-local SMOOTHNESS = 50
+local DAMAGE = 25
+local HEADSHOT_DAMAGE = 50
+local MAX_DISTANCE = 250
+local FIRE_COOLDOWN = 0.18
 
---==================================================
--- GUI SETUP
---==================================================
-
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "InternetCompanyTools"
-ScreenGui.ResetOnSpawn = false
-ScreenGui.Parent = PlayerGui
-
-local Main = Instance.new("Frame")
-Main.Name = "Main"
-Main.Size = UDim2.fromOffset(450, 400)
-Main.AnchorPoint = Vector2.new(0.5, 0.5)
-Main.Position = UDim2.fromScale(0.5, 0.5)
-Main.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-Main.BorderSizePixel = 0
-Main.Parent = ScreenGui
-
-local MainCorner = Instance.new("UICorner")
-MainCorner.CornerRadius = UDim.new(0, 12)
-MainCorner.Parent = Main
-
-local MainStroke = Instance.new("UIStroke")
-MainStroke.Color = Color3.fromRGB(200, 0, 0)
-MainStroke.Thickness = 2
-MainStroke.Parent = Main
-
---==================================================
--- TITLE
---==================================================
-
-local Title = Instance.new("TextLabel")
-Title.Size = UDim2.new(1, 0, 0, 60)
-Title.BackgroundColor3 = Color3.fromRGB(160, 0, 0)
-Title.Text = "INTERNET COMPANY TOOLS"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.Font = Enum.Font.GothamBold
-Title.TextSize = 21
-Title.Parent = Main
-
-local TitleCorner = Instance.new("UICorner")
-TitleCorner.CornerRadius = UDim.new(0, 12)
-TitleCorner.Parent = Title
-
---==================================================
--- SOFTAIM TOGGLE
---==================================================
-
-local AimButton = Instance.new("TextButton")
-AimButton.Size = UDim2.fromOffset(380, 45)
-AimButton.Position = UDim2.fromOffset(35, 80)
-AimButton.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-AimButton.Text = "SOFTAIM: OFF"
-AimButton.TextColor3 = Color3.new(1, 1, 1)
-AimButton.Font = Enum.Font.GothamBold
-AimButton.TextSize = 17
-AimButton.Parent = Main
-
-local AimCorner = Instance.new("UICorner")
-AimCorner.CornerRadius = UDim.new(0, 8)
-AimCorner.Parent = AimButton
-
-AimButton.MouseButton1Click:Connect(function()
-    AIM_ENABLED = not AIM_ENABLED
-
-    AimButton.Text = AIM_ENABLED and "SOFTAIM: ON" or "SOFTAIM: OFF"
-    AimButton.BackgroundColor3 = AIM_ENABLED
-        and Color3.fromRGB(230, 0, 0)
-        or Color3.fromRGB(180, 0, 0)
-end)
-
---==================================================
--- SMOOTHNESS LABEL
---==================================================
-
-local SmoothLabel = Instance.new("TextLabel")
-SmoothLabel.Size = UDim2.new(1, -40, 0, 30)
-SmoothLabel.Position = UDim2.fromOffset(35, 140)
-SmoothLabel.BackgroundTransparency = 1
-SmoothLabel.Text = "Smoothness: 50%"
-SmoothLabel.TextColor3 = Color3.new(1, 1, 1)
-SmoothLabel.Font = Enum.Font.GothamBold
-SmoothLabel.TextSize = 16
-SmoothLabel.TextXAlignment = Enum.TextXAlignment.Left
-SmoothLabel.Parent = Main
-
---==================================================
--- SMOOTHNESS SLIDER
---==================================================
-
-local SliderBack = Instance.new("Frame")
-SliderBack.Size = UDim2.fromOffset(380, 10)
-SliderBack.Position = UDim2.fromOffset(35, 180)
-SliderBack.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
-SliderBack.BorderSizePixel = 0
-SliderBack.Parent = Main
-
-local SliderFill = Instance.new("Frame")
-SliderFill.Size = UDim2.new(0.5, 0, 1, 0)
-SliderFill.BackgroundColor3 = Color3.fromRGB(220, 0, 0)
-SliderFill.BorderSizePixel = 0
-SliderFill.Parent = SliderBack
-
-local SliderButton = Instance.new("TextButton")
-SliderButton.Size = UDim2.fromOffset(22, 22)
-SliderButton.AnchorPoint = Vector2.new(0.5, 0.5)
-SliderButton.Position = UDim2.new(0.5, 0, 0.5, 0)
-SliderButton.BackgroundColor3 = Color3.new(1, 1, 1)
-SliderButton.Text = ""
-SliderButton.Parent = SliderBack
-
-local SliderCorner = Instance.new("UICorner")
-SliderCorner.CornerRadius = UDim.new(1, 0)
-SliderCorner.Parent = SliderButton
-
-local dragging = false
-
-local function updateSlider(input)
-    local position = math.clamp(
-        (input.Position.X - SliderBack.AbsolutePosition.X)
-        / SliderBack.AbsoluteSize.X,
-        0,
-        1
-    )
-
-    SMOOTHNESS = math.clamp(math.floor(position * 99 + 1), 1, 100)
-
-    SmoothLabel.Text = "Smoothness: " .. SMOOTHNESS .. "%"
-    SliderFill.Size = UDim2.new(position, 0, 1, 0)
-    SliderButton.Position = UDim2.new(position, 0, 0.5, 0)
-end
-
-SliderButton.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        updateSlider(input)
-    end
-end)
-
-SliderBack.InputBegan:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = true
-        updateSlider(input)
-    end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-        updateSlider(input)
-    end
-end)
-
-UserInputService.InputEnded:Connect(function(input)
-    if input.UserInputType == Enum.UserInputType.MouseButton1 then
-        dragging = false
-    end
-end)
-
---==================================================
--- PLAYER VISUALIZER TOGGLE
---==================================================
-
-local SkeletonButton = Instance.new("TextButton")
-SkeletonButton.Size = UDim2.fromOffset(380, 45)
-SkeletonButton.Position = UDim2.fromOffset(35, 225)
-SkeletonButton.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-SkeletonButton.Text = "PLAYER HIGHLIGHT: OFF"
-SkeletonButton.TextColor3 = Color3.new(1, 1, 1)
-SkeletonButton.Font = Enum.Font.GothamBold
-SkeletonButton.TextSize = 17
-SkeletonButton.Parent = Main
-
-local SkeletonCorner = Instance.new("UICorner")
-SkeletonCorner.CornerRadius = UDim.new(0, 8)
-SkeletonCorner.Parent = SkeletonButton
-
---==================================================
--- RED PLAYER HIGHLIGHTS
---==================================================
-
-local highlights = {}
-
-local function removeHighlight(player)
-    if highlights[player] then
-        highlights[player]:Destroy()
-        highlights[player] = nil
-    end
-end
-
-local function addHighlight(player)
-    if player == LocalPlayer then
-        return
-    end
-
-    local character = player.Character
-    if not character then
-        return
-    end
-
-    removeHighlight(player)
-
-    local highlight = Instance.new("Highlight")
-    highlight.Name = "ICT_RedPlayerHighlight"
-    highlight.Adornee = character
-    highlight.FillColor = Color3.fromRGB(255, 0, 0)
-    highlight.OutlineColor = Color3.fromRGB(255, 80, 80)
-    highlight.FillTransparency = 0.8
-    highlight.OutlineTransparency = 0
-    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-    highlight.Parent = character
-
-    highlights[player] = highlight
-end
-
-local function refreshHighlights()
-    for _, player in ipairs(Players:GetPlayers()) do
-        if player ~= LocalPlayer then
-            if SKELETON_ESP then
-                addHighlight(player)
-            else
-                removeHighlight(player)
-            end
-        end
-    end
-end
-
-SkeletonButton.MouseButton1Click:Connect(function()
-    SKELETON_ESP = not SKELETON_ESP
-
-    SkeletonButton.Text = SKELETON_ESP
-        and "PLAYER HIGHLIGHT: ON"
-        or "PLAYER HIGHLIGHT: OFF"
-
-    SkeletonButton.BackgroundColor3 = SKELETON_ESP
-        and Color3.fromRGB(230, 0, 0)
-        or Color3.fromRGB(180, 0, 0)
-
-    refreshHighlights()
-end)
-
---==================================================
--- PLAYER JOIN / LEAVE / RESPAWN
---==================================================
+local lastShot = {}
 
 local function setupPlayer(player)
-    if player == LocalPlayer then
-        return
-    end
+    player:SetAttribute("ICT_OptIn", false)
+    player:SetAttribute("ICT_Kills", 0)
+    player:SetAttribute("ICT_Deaths", 0)
 
-    player.CharacterAdded:Connect(function()
-        task.wait(0.5)
+    player.Chatted:Connect(function(message)
+        message = string.lower(message)
 
-        if SKELETON_ESP then
-            addHighlight(player)
+        if message == "!ict on" then
+            player:SetAttribute("ICT_OptIn", true)
+            print("[ICT] " .. player.Name .. " opted in")
+        elseif message == "!ict off" then
+            player:SetAttribute("ICT_OptIn", false)
+            print("[ICT] " .. player.Name .. " opted out")
         end
     end)
-
-    player.CharacterRemoving:Connect(function()
-        removeHighlight(player)
-    end)
-
-    if SKELETON_ESP then
-        addHighlight(player)
-    end
 end
+
+Players.PlayerAdded:Connect(setupPlayer)
 
 for _, player in ipairs(Players:GetPlayers()) do
     setupPlayer(player)
 end
 
-Players.PlayerAdded:Connect(setupPlayer)
-
 Players.PlayerRemoving:Connect(function(player)
-    removeHighlight(player)
+    lastShot[player] = nil
 end)
 
---==================================================
--- MENU OPEN / CLOSE WITH PERIOD
---==================================================
+remote.OnServerEvent:Connect(function(shooter, action, targetUserId)
+    if action ~= "Fire" then return end
+    if shooter:GetAttribute("ICT_OptIn") ~= true then return end
+    if typeof(targetUserId) ~= "number" then return end
 
-UserInputService.InputBegan:Connect(function(input, processed)
-    if processed then
+    local now = os.clock()
+    if lastShot[shooter] and now - lastShot[shooter] < FIRE_COOLDOWN then
+        return
+    end
+    lastShot[shooter] = now
+
+    local target = Players:GetPlayerByUserId(targetUserId)
+
+    if not target or target == shooter then return end
+    if target:GetAttribute("ICT_OptIn") ~= true then return end
+
+    local shooterCharacter = shooter.Character
+    local targetCharacter = target.Character
+
+    if not shooterCharacter or not targetCharacter then return end
+
+    local shooterHumanoid = shooterCharacter:FindFirstChildOfClass("Humanoid")
+    local targetHumanoid = targetCharacter:FindFirstChildOfClass("Humanoid")
+
+    local shooterHead = shooterCharacter:FindFirstChild("Head")
+    local targetHead = targetCharacter:FindFirstChild("Head")
+
+    if not shooterHumanoid or not targetHumanoid then return end
+    if not shooterHead or not targetHead then return end
+    if shooterHumanoid.Health <= 0 or targetHumanoid.Health <= 0 then return end
+
+    local direction = targetHead.Position - shooterHead.Position
+    local distance = direction.Magnitude
+
+    if distance > MAX_DISTANCE or distance <= 0 then return end
+
+    -- Server-side line-of-sight check
+    local params = RaycastParams.new()
+    params.FilterType = Enum.RaycastFilterType.Exclude
+    params.FilterDescendantsInstances = {shooterCharacter}
+
+    local result = workspace:Raycast(
+        shooterHead.Position,
+        direction,
+        params
+    )
+
+    if not result or not result.Instance:IsDescendantOf(targetCharacter) then
         return
     end
 
-    if input.KeyCode == Enum.KeyCode.Period then
-        MENU_OPEN = not MENU_OPEN
-        Main.Visible = MENU_OPEN
+    -- Headshot if the server ray hits the head
+    local damage = result.Instance.Name == "Head"
+        and HEADSHOT_DAMAGE
+        or DAMAGE
+
+    local willDie = targetHumanoid.Health <= damage
+
+    targetHumanoid:TakeDamage(damage)
+
+    if willDie then
+        shooter:SetAttribute(
+            "ICT_Kills",
+            (shooter:GetAttribute("ICT_Kills") or 0) + 1
+        )
+
+        target:SetAttribute(
+            "ICT_Deaths",
+            (target:GetAttribute("ICT_Deaths") or 0) + 1
+        )
+
+        print("[ICT] " .. shooter.Name .. " eliminated " .. target.Name)
     end
 end)
 
-print("INTERNET COMPANY TOOLS loaded successfully")
+-- INTERNET COMPANY TOOLS
+-- Private opt-in PvP version
+-- Press PERIOD to open/close.
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local remote = ReplicatedStorage:WaitForChild("ICT_PvP")
+
+local lockEnabled = false
+local autoFire = false
+local rageMode = false
+local fov = 150
+local smoothness = 35
+local shotTimer = 0
+
+local RED = Color3.fromRGB(225, 25, 35)
+local DARK = Color3.fromRGB(15, 15, 18)
+local WHITE = Color3.fromRGB(245, 245, 245)
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "InternetCompanyTools"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local menu = Instance.new("Frame")
+menu.Size = UDim2.fromOffset(370, 400)
+menu.Position = UDim2.fromScale(0.5, 0.5)
+menu.AnchorPoint = Vector2.new(0.5, 0.5)
+menu.BackgroundColor3 = DARK
+menu.BorderSizePixel = 0
+menu.Parent = gui
+
+Instance.new("UICorner", menu).CornerRadius = UDim.new(0, 12)
+
+local outline = Instance.new("UIStroke")
+outline.Color = RED
+outline.Thickness = 2
+outline.Parent = menu
+
+local header = Instance.new("TextLabel")
+header.Size = UDim2.new(1, 0, 0, 55)
+header.BackgroundColor3 = Color3.fromRGB(40, 10, 15)
+header.Text = "INTERNET COMPANY TOOLS"
+header.TextColor3 = RED
+header.Font = Enum.Font.GothamBold
+header.TextSize = 19
+header.Parent = menu
+
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 10)
+
+local function makeButton(text, y)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1, -40, 0, 38)
+    button.Position = UDim2.fromOffset(20, y)
+    button.BackgroundColor3 = Color3.fromRGB(38, 38, 43)
+    button.TextColor3 = WHITE
+    button.Text = text
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Parent = menu
+
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 7)
+
+    local stroke = Instance.new("UIStroke")
+    stroke.Color = RED
+    stroke.Parent = button
+
+    return button
+end
+
+local lockButton = makeButton("HEAD LOCK: OFF", 70)
+local fireButton = makeButton("AUTO FIRE: OFF", 116)
+local rageButton = makeButton("RAGE MODE: OFF", 162)
+
+-- Slider helper
+local function makeSlider(labelText, y, minValue, maxValue, initial)
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, -40, 0, 22)
+    label.Position = UDim2.fromOffset(20, y)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = WHITE
+    label.Font = Enum.Font.Gotham
+    label.TextSize = 13
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Parent = menu
+
+    local bar = Instance.new("TextButton")
+    bar.Size = UDim2.new(1, -40, 0, 12)
+    bar.Position = UDim2.fromOffset(20, y + 26)
+    bar.BackgroundColor3 = Color3.fromRGB(55, 55, 60)
+    bar.Text = ""
+    bar.Parent = menu
+
+    Instance.new("UICorner", bar).CornerRadius = UDim.new(1, 0)
+
+    local fill = Instance.new("Frame")
+    fill.BackgroundColor3 = RED
+    fill.BorderSizePixel = 0
+    fill.Parent = bar
+
+    Instance.new("UICorner", fill).CornerRadius = UDim.new(1, 0)
+
+    local value = initial
+    local dragging = false
+
+    local function update(x)
+        local percent = math.clamp(
+            (x - bar.AbsolutePosition.X) / bar.AbsoluteSize.X,
+            0, 1
+        )
+
+        value = math.floor(minValue + percent * (maxValue - minValue))
+        fill.Size = UDim2.fromScale(percent, 1)
+        label.Text = labelText .. ": " .. value
+    end
+
+    update(
+        bar.AbsolutePosition.X
+        + bar.AbsoluteSize.X * ((initial - minValue) / (maxValue - minValue))
+    )
+
+    bar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            update(input.Position.X)
+        end
+    end)
+
+    UIS.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = false
+        end
+    end)
+
+    return function()
+        return value
+    end
+end
+
+local getFov = makeSlider("FOV SIZE", 215, 50, 300, 150)
+local getSmoothness = makeSlider("SMOOTHNESS", 275, 1, 100, 35)
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -40, 0, 30)
+status.Position = UDim2.fromOffset(20, 345)
+status.BackgroundTransparency = 1
+status.TextColor3 = Color3.fromRGB(190, 190, 190)
+status.Font = Enum.Font.Gotham
+status.TextSize = 11
+status.Parent = menu
+
+-- FOV circle
+local circle = Instance.new("Frame")
+circle.Name = "FOVCircle"
+circle.AnchorPoint = Vector2.new(0.5, 0.5)
+circle.Position = UDim2.fromScale(0.5, 0.5)
+circle.BackgroundTransparency = 1
+circle.Parent = gui
+
+Instance.new("UICorner", circle).CornerRadius = UDim.new(1, 0)
+
+local circleStroke = Instance.new("UIStroke")
+circleStroke.Thickness = 2
+circleStroke.Parent = circle
+
+-- Controls
+lockButton.MouseButton1Click:Connect(function()
+    lockEnabled = not lockEnabled
+    lockButton.Text = "HEAD LOCK: " .. (lockEnabled and "ON" or "OFF")
+end)
+
+fireButton.MouseButton1Click:Connect(function()
+    autoFire = not autoFire
+    fireButton.Text = "AUTO FIRE: " .. (autoFire and "ON" or "OFF")
+end)
+
+rageButton.MouseButton1Click:Connect(function()
+    rageMode = not rageMode
+
+    if rageMode then
+        lockEnabled = true
+        autoFire = true
+    end
+
+    lockButton.Text = "HEAD LOCK: " .. (lockEnabled and "ON" or "OFF")
+    fireButton.Text = "AUTO FIRE: " .. (autoFire and "ON" or "OFF")
+    rageButton.Text = "RAGE MODE: " .. (rageMode and "ON" or "OFF")
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+    if not processed and input.KeyCode == Enum.KeyCode.Period then
+        menu.Visible = not menu.Visible
+    end
+end)
+
+-- Find nearest opted-in player inside the FOV
+local function findTarget()
+    local closest = nil
+    local closestDistance = fov
+
+    local center = Vector2.new(
+        camera.ViewportSize.X / 2,
+        camera.ViewportSize.Y / 2
+    )
+
+    for _, target in ipairs(Players:GetPlayers()) do
+        if target ~= player and target:GetAttribute("ICT_OptIn") == true then
+            local character = target.Character
+
+            if character then
+                local humanoid = character:FindFirstChildOfClass("Humanoid")
+                local head = character:FindFirstChild("Head")
+
+                if humanoid and head and humanoid.Health > 0 then
+                    local point, visible = camera:WorldToViewportPoint(head.Position)
+
+                    if visible and point.Z > 0 then
+                        local distance = (
+                            Vector2.new(point.X, point.Y) - center
+                        ).Magnitude
+
+                        if distance < closestDistance then
+                            closestDistance = distance
+                            closest = target
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return closest
+end
+
+local rainbowTime = 0
+
+RunService.RenderStepped:Connect(function(dt)
+    fov = getFov()
+    smoothness = getSmoothness()
+
+    circle.Size = UDim2.fromOffset(fov * 2, fov * 2)
+
+    rainbowTime += dt
+    circleStroke.Color = Color3.fromHSV((rainbowTime * 0.3) % 1, 1, 1)
+
+    local optedIn = player:GetAttribute("ICT_OptIn") == true
+
+    status.Text = optedIn
+        and ("PVP ENABLED | Kills: " .. tostring(player:GetAttribute("ICT_Kills") or 0))
+        or "Type !ict on in chat to participate"
+
+    if not optedIn then
+        return
+    end
+
+    if not lockEnabled and not autoFire then
+        return
+    end
+
+    local target = findTarget()
+    if not target then return end
+
+    local character = target.Character
+    local head = character and character:FindFirstChild("Head")
+    if not head then return end
+
+    if lockEnabled then
+        local alpha = math.clamp(smoothness / 100, 0.01, 1)
+        local desired = CFrame.lookAt(camera.CFrame.Position, head.Position)
+        camera.CFrame = camera.CFrame:Lerp(desired, alpha)
+    end
+
+    if autoFire then
+        shotTimer += dt
+
+        if shotTimer >= 0.2 then
+            shotTimer = 0
+            remote:FireServer("Fire", target.UserId)
+        end
+    end
+end)
